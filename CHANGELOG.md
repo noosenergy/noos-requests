@@ -79,5 +79,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.0] - 2026-11-18
 ### Added
- - Add `noos_pyk.clients.tls.load_pkcs12_cert` to turn a PKCS#12 bundle into a `niquests` client certificate.
+ - Add `noos_pyk.clients.tls.load_pkcs12_cert`, returning a `ClientCertificate` named tuple that `niquests.Session.cert` accepts.
  - Add the `pkcs12` extra, bringing in `cryptography`.

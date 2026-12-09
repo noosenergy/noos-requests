@@ -5,13 +5,25 @@ Requires the `pkcs12` extra: `pip install noos-pyk[pkcs12]`.
 
 import datetime as dt
 import secrets
+from typing import NamedTuple
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 
 
-def load_pkcs12_cert(data: bytes, password: str | bytes | None = None) -> tuple[str, str, str]:
+class ClientCertificate(NamedTuple):
+    """In-memory client certificate accepted by `niquests.Session.cert`.
+
+    Field order is the session contract: certificate, encrypted key, key password.
+    """
+
+    certificate: str
+    key: str
+    key_password: str
+
+
+def load_pkcs12_cert(data: bytes, password: str | bytes | None = None) -> ClientCertificate:
     """Convert a PKCS#12 bundle into a client certificate usable by `niquests`.
 
     The result is meant to be assigned to `niquests.Session.cert`, which accepts in-memory
@@ -47,7 +59,11 @@ def load_pkcs12_cert(data: bytes, password: str | bytes | None = None) -> tuple[
         encryption_algorithm=serialization.BestAvailableEncryption(key_password.encode("utf-8")),
     )
     cert_pem = b"".join(cert.public_bytes(serialization.Encoding.PEM) for cert in chain)
-    return cert_pem.decode("ascii"), key_pem.decode("ascii"), key_password
+    return ClientCertificate(
+        certificate=cert_pem.decode("ascii"),
+        key=key_pem.decode("ascii"),
+        key_password=key_password,
+    )
 
 
 def _reject_expired_certificate(certificate: x509.Certificate) -> None:

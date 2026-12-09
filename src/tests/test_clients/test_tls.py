@@ -47,16 +47,18 @@ def _bundle(
 class TestLoadPkcs12Cert:
     @pytest.mark.parametrize("password", ["secret", b"secret"])
     def test_returns_pem_certificate_and_encrypted_key(self, password):
-        cert_pem, key_pem, key_password = tls.load_pkcs12_cert(_bundle(), password)
+        loaded = tls.load_pkcs12_cert(_bundle(), password)
 
-        assert cert_pem.count("-----BEGIN CERTIFICATE-----") == 1
-        assert key_pem.startswith("-----BEGIN ENCRYPTED PRIVATE KEY-----")
-        serialization.load_pem_private_key(key_pem.encode(), key_password.encode())
+        assert isinstance(loaded, tls.ClientCertificate)
+        assert loaded.certificate.count("-----BEGIN CERTIFICATE-----") == 1
+        assert loaded.key.startswith("-----BEGIN ENCRYPTED PRIVATE KEY-----")
+        serialization.load_pem_private_key(loaded.key.encode(), loaded.key_password.encode())
+        assert tuple(loaded) == (loaded.certificate, loaded.key, loaded.key_password)
 
     def test_includes_the_certificate_chain(self):
-        cert_pem, _, _ = tls.load_pkcs12_cert(_bundle(ca_not_after=VALID_UNTIL), "secret")
+        loaded = tls.load_pkcs12_cert(_bundle(ca_not_after=VALID_UNTIL), "secret")
 
-        assert cert_pem.count("-----BEGIN CERTIFICATE-----") == 2
+        assert loaded.certificate.count("-----BEGIN CERTIFICATE-----") == 2
 
     def test_rejects_missing_private_key(self):
         with pytest.raises(ValueError, match="missing a private key or certificate"):
